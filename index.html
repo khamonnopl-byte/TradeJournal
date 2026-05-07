@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Trading Journal — Dashboard สถิติการเทรด</title>
+    <meta name="description" content="แอพบันทึกและวิเคราะห์สถิติการเทรดส่วนตัว พร้อม Dashboard แบบ Premium">
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TradeJournal">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <!-- Fonts & Libs -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Flatpickr for 24h Time format -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <script src="chart.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">TradeJournal</span>
+            </div>
+            <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                <span class="toggle-icon">☰</span>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="add-trade" id="nav-add-trade">
+                <span class="nav-icon">✏️</span>
+                <span class="nav-label">เพิ่มเทรด</span>
+            </a>
+            <a href="#" class="nav-item" data-page="history" id="nav-history">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">ประวัติเทรด</span>
+            </a>
+            <a href="#" class="nav-item" data-page="charts" id="nav-charts">
+                <span class="nav-icon">📈</span>
+                <span class="nav-label">กราฟและจิตวิทยา</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn-export" id="btnExportCSV" title="Export CSV">
+                <span>📥</span> <span class="nav-label">Export CSV</span>
+            </button>
+            <button class="btn-import" id="btnImportCSV" title="Import CSV">
+                <span>📤</span> <span class="nav-label">Import CSV</span>
+            </button>
+            <input type="file" id="csvFileInput" accept=".csv" style="display:none">
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <div class="top-bar-actions">
+                <button class="btn-primary btn-add-trade" id="btnQuickAdd">
+                    <span>+</span> เพิ่มเทรด
+                </button>
+            </div>
+        </header>
+
+        <!-- ============ PAGE: DASHBOARD ============ -->
+        <section class="page active" id="page-dashboard">
+            <!-- Metrics Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card gradient-profit">
+                    <div class="metric-icon">💰</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Total P&L</span>
+                        <span class="metric-value" id="metricTotalPL">$0.00</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-winrate metric-card-chart">
+                    <div class="metric-mini-chart">
+                        <canvas id="chartWinRateMini"></canvas>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Win Rate</span>
+                        <span class="metric-value" id="metricWinRate">0%</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-trades">
+                    <div class="metric-icon">📊</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Total Trades</span>
+                        <span class="metric-value" id="metricTotalTrades">0</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-pf">
+                    <div class="metric-icon">⚖️</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Profit Factor</span>
+                        <span class="metric-value" id="metricProfitFactor">0.00</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-rrr">
+                    <div class="metric-icon">📐</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg RRR</span>
+                        <span class="metric-value" id="metricAvgRRR">0.00</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-avgwin">
+                    <div class="metric-icon">📈</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg Win</span>
+                        <span class="metric-value" id="metricAvgWin">$0.00</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-avgloss">
+                    <div class="metric-icon">📉</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg Loss</span>
+                        <span class="metric-value" id="metricAvgLoss">$0.00</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-streak">
+                    <div class="metric-icon">🔥</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Best Streak</span>
+                        <span class="metric-value" id="metricBestStreak">0</span>
+                    </div>
+                </div>
+                <div class="metric-card gradient-sltp">
+                    <div class="metric-icon">🎯</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg SL / TP</span>
+                        <span class="metric-value metric-value-sm" id="metricAvgSLTP">0 / 0 pts</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Charts -->
+            <div class="dashboard-charts">
+                <div class="chart-card">
+                    <h3 class="chart-title">📈 Equity Curve</h3>
+                    <div class="chart-container chart-container-sm">
+                        <canvas id="chartEquity"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🎯 Win / Loss</h3>
+                    <div class="chart-container chart-container-sm">
+                        <canvas id="chartWinLoss"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🏷️ Strategy Winrate</h3>
+                    <div class="chart-container chart-container-sm">
+                        <canvas id="chartStrategyWinRateMini"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Trades -->
+            <div class="card recent-trades-card">
+                <h3 class="card-title">🕐 เทรดล่าสุด</h3>
+                <div class="table-wrapper">
+                    <table class="trades-table" id="recentTradesTable">
+                        <thead>
+                            <tr>
+                                <th>วันที่</th>
+                                <th>Symbol</th>
+                                <th>Direction</th>
+                                <th>SL (pts)</th>
+                                <th>TP (pts)</th>
+                                <th>RRR</th>
+                                <th>P&L</th>
+                                <th>อารมณ์</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTradesBody">
+                            <tr class="empty-row"><td colspan="8">ยังไม่มีข้อมูลเทรด — กดปุ่ม "เพิ่มเทรด" เพื่อเริ่มต้น</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ PAGE: ADD TRADE ============ -->
+        <section class="page" id="page-add-trade">
+            <form class="trade-form" id="tradeForm">
+                <div class="form-section">
+                    <h3 class="form-section-title">📝 ข้อมูลเทรด</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="tradeDate">วันที่ / เวลา</label>
+                            <input type="text" id="tradeDate" placeholder="YYYY-MM-DD HH:MM" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeSymbol">Symbol</label>
+                            <input type="text" id="tradeSymbol" list="symbolList" placeholder="เช่น XAUUSD, EURUSD" required>
+                            <datalist id="symbolList">
+                                <option value="XAUUSD">
+                                <option value="EURUSD">
+                                <option value="GBPUSD">
+                                <option value="USDJPY">
+                                <option value="GBPJPY">
+                                <option value="EURJPY">
+                                <option value="AUDUSD">
+                                <option value="USDCHF">
+                                <option value="USDCAD">
+                                <option value="NZDUSD">
+                                <option value="BTCUSD">
+                                <option value="US30">
+                                <option value="NAS100">
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeDirection">ทิศทาง</label>
+                            <div class="direction-toggle">
+                                <input type="radio" name="direction" id="dirBuy" value="BUY" required>
+                                <label for="dirBuy" class="dir-btn dir-buy">BUY</label>
+                                <input type="radio" name="direction" id="dirSell" value="SELL">
+                                <label for="dirSell" class="dir-btn dir-sell">SELL</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeTimeframe">Timeframe</label>
+                            <select id="tradeTimeframe">
+                                <option value="">เลือก Timeframe</option>
+                                <option value="M1">M1</option>
+                                <option value="M5">M5</option>
+                                <option value="M15">M15</option>
+                                <option value="M30">M30</option>
+                                <option value="H1">H1</option>
+                                <option value="H4">H4</option>
+                                <option value="D1">D1</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeEntry">Entry Price</label>
+                            <input type="number" id="tradeEntry" step="any" placeholder="0.00000">
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeTP">TP Price</label>
+                            <input type="number" id="tradeTP" step="any" placeholder="ราคาที่ตั้ง TP">
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeSL">SL Price (ตั้งไว้ที่ราคา)</label>
+                            <input type="number" id="tradeSL" step="any" placeholder="ราคาที่ตั้ง SL">
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeSLPts">SL (Points)</label>
+                            <input type="number" id="tradeSLPts" step="1" placeholder="Auto" readonly>
+                            <small class="form-hint">คำนวณจาก |Entry - SL|</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeTPPts">TP (Points ที่ได้/เสีย)</label>
+                            <input type="number" id="tradeTPPts" step="1" placeholder="Auto" readonly>
+                            <small class="form-hint">คำนวณจาก |Entry - TP|</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradeRRR">RRR</label>
+                            <input type="number" id="tradeRRR" step="0.01" placeholder="Auto" readonly>
+                            <small class="form-hint">คำนวณจาก TP ÷ SL Points</small>
+                        </div>
+                        <div class="form-group">
+                            <label>ผลเทรด (Result)</label>
+                            <div class="result-toggle">
+                                <input type="radio" name="result" id="resWin" value="WIN">
+                                <label for="resWin" class="res-btn res-win">✅ WIN</label>
+                                <input type="radio" name="result" id="resLoss" value="LOSS">
+                                <label for="resLoss" class="res-btn res-loss">❌ LOSS</label>
+                                <input type="radio" name="result" id="resBE" value="BE">
+                                <label for="resBE" class="res-btn res-be">➖ BE</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="tradePL">P&L ($)</label>
+                            <input type="number" id="tradePL" step="0.01" placeholder="กรอกจำนวนเงิน" required>
+                        </div>
+                        <div class="form-group form-group-wide">
+                            <label>Strategy / ระบบที่ใช้</label>
+                            <div class="strategy-selector" id="strategySelector">
+                                <label class="checkbox-label"><input type="checkbox" value="RSI"> RSI</label>
+                                <label class="checkbox-label"><input type="checkbox" value="SMC"> SMC</label>
+                                <label class="checkbox-label"><input type="checkbox" value="DZ&SZ"> DZ&SZ</label>
+                                <label class="checkbox-label"><input type="checkbox" value="PA"> PA</label>
+                                <label class="checkbox-label"><input type="checkbox" value="FIBO"> FIBO</label>
+                                <label class="checkbox-label"><input type="checkbox" value="BOS"> BOS</label>
+                                <label class="checkbox-label"><input type="checkbox" value="FVG"> FVG</label>
+                            </div>
+                            <input type="text" id="tradeStrategyCustom" placeholder="เพิ่มระบบอื่นๆ (คั่นด้วยลูกน้ำ)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="form-section-title">🧠 จิตวิทยาการเทรด</h3>
+                    <div class="form-grid">
+                        <div class="form-group form-group-wide">
+                            <label>อารมณ์ก่อนเทรด (Pre-Trade Mood)</label>
+                            <div class="mood-selector">
+                                <input type="radio" name="mood" id="moodConfident" value="confident">
+                                <label for="moodConfident" class="mood-btn" title="มั่นใจ">😊<span>มั่นใจ</span></label>
+                                
+                                <input type="radio" name="mood" id="moodNeutral" value="neutral">
+                                <label for="moodNeutral" class="mood-btn" title="เฉยๆ">😐<span>เฉยๆ</span></label>
+                                
+                                <input type="radio" name="mood" id="moodFearful" value="fearful">
+                                <label for="moodFearful" class="mood-btn" title="กลัว">😰<span>กลัว</span></label>
+                                
+                                <input type="radio" name="mood" id="moodRevenge" value="revenge">
+                                <label for="moodRevenge" class="mood-btn" title="Revenge Trade">😤<span>Revenge</span></label>
+                                
+                                <input type="radio" name="mood" id="moodGreedy" value="greedy">
+                                <label for="moodGreedy" class="mood-btn" title="โลภ / FOMO">🤑<span>FOMO</span></label>
+                                
+                                <input type="radio" name="mood" id="moodTired" value="tired">
+                                <label for="moodTired" class="mood-btn" title="เหนื่อย / ไม่โฟกัส">😴<span>เหนื่อย</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-wide">
+                            <label for="tradeReason">เหตุผลการเข้าเทรด (Entry Reason)</label>
+                            <textarea id="tradeReason" rows="3" placeholder="เช่น เห็น BOS + FVG ที่ M5 สอดคล้อง HTF bias, RSI divergence + SMC OB"></textarea>
+                        </div>
+                        <div class="form-group form-group-wide">
+                            <label for="tradeNotes">บันทึกหลังเทรด (Post-Trade Notes)</label>
+                            <textarea id="tradeNotes" rows="3" placeholder="สิ่งที่เรียนรู้ ข้อผิดพลาด สิ่งที่ทำได้ดี"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>ให้คะแนนตัวเอง (Self-Rating)</label>
+                            <div class="star-rating" id="starRating">
+                                <span class="star" data-value="1">★</span>
+                                <span class="star" data-value="2">★</span>
+                                <span class="star" data-value="3">★</span>
+                                <span class="star" data-value="4">★</span>
+                                <span class="star" data-value="5">★</span>
+                            </div>
+                            <input type="hidden" id="tradeSelfRating" value="0">
+                            <small class="form-hint">ทำตามแผนหรือไม่?</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary btn-lg" id="btnSubmitTrade">
+                        💾 บันทึกเทรด
+                    </button>
+                    <button type="button" class="btn-secondary btn-lg" id="btnCancelTrade">
+                        ยกเลิก
+                    </button>
+                </div>
+                <input type="hidden" id="editTradeId" value="">
+            </form>
+        </section>
+
+        <!-- ============ PAGE: HISTORY ============ -->
+        <section class="page" id="page-history">
+            <div class="card">
+                <div class="history-controls">
+                    <div class="actions-group">
+                        <button class="btn-secondary" id="btnDeleteSelected" title="ลบรายการที่เลือก">🗑️ Delete Selected</button>
+                        <button class="btn-secondary" id="btnCopySelected" title="คัดลอกรายการที่เลือก">📋 Copy Selected</button>
+                    </div>
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="historySearch" placeholder="ค้นหา Symbol, Strategy...">
+                    </div>
+                    <div class="filter-group">
+                        <select id="filterDirection">
+                            <option value="">ทิศทางทั้งหมด</option>
+                            <option value="BUY">BUY</option>
+                            <option value="SELL">SELL</option>
+                        </select>
+                        <select id="filterResult">
+                            <option value="">ผลลัพธ์ทั้งหมด</option>
+                            <option value="win">Win</option>
+                            <option value="loss">Loss</option>
+                            <option value="be">Break Even</option>
+                        </select>
+                        <input type="date" id="filterDateFrom" title="จากวันที่">
+                        <input type="date" id="filterDateTo" title="ถึงวันที่">
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="trades-table trades-table-full" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="historySelectAll"></th>
+                                <th class="sortable" data-sort="date">วันที่ ⇅</th>
+                                <th class="sortable" data-sort="symbol">Symbol ⇅</th>
+                                <th>Direction</th>
+                                <th>TF</th>
+                                <th>SL</th>
+                                <th>TP</th>
+                                <th class="sortable" data-sort="rrr">RRR ⇅</th>
+                                <th class="sortable" data-sort="pl">P&L ⇅</th>
+                                <th>Result</th>
+                                <th>Strategy</th>
+                                <th>อารมณ์</th>
+                                <th>Rating</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </section>
+
+        <!-- ============ PAGE: CHARTS ============ -->
+        <section class="page" id="page-charts">
+            <h2 class="section-heading">📈 กราฟวิเคราะห์ประสิทธิภาพ</h2>
+            <div class="charts-grid">
+                <div class="chart-card chart-card-wide">
+                    <h3 class="chart-title">📈 Equity Curve</h3>
+                    <div class="chart-container chart-container-sm">
+                        <canvas id="chartEquityFull"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">📅 Profit by Day</h3>
+                    <div class="chart-container">
+                        <canvas id="chartByDay"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">📊 Monthly Performance</h3>
+                    <div class="chart-container">
+                        <canvas id="chartMonthly"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🏷️ Profit by Strategy</h3>
+                    <div class="chart-container">
+                        <canvas id="chartByStrategy"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">📐 RRR Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="chartRRR"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🎯 Avg SL / TP (Points)</h3>
+                    <div class="chart-container">
+                        <canvas id="chartAvgSLTP"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-heading mt-4">🧠 จิตวิทยาการเทรด</h2>
+            <div class="psych-grid">
+                <div class="chart-card chart-card-wide">
+                    <h3 class="chart-title">🧠 อารมณ์ vs ผลเทรด (Mood vs Performance)</h3>
+                    <div class="chart-container chart-container-sm">
+                        <canvas id="chartMoodPerf"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🎯 จำนวนเทรด ชนะ/แพ้ ตามอารมณ์</h3>
+                    <div class="chart-container">
+                        <canvas id="chartMoodWinLoss"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">⭐ Self-Rating vs ผลเทรด</h3>
+                    <div class="chart-container">
+                        <canvas id="chartRatingPerf"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Psychology Summary Cards -->
+            <div class="psych-summary-grid" id="psychSummary">
+            </div>
+        </section>
+    </main>
+
+    <!-- Trade Detail Modal -->
+    <div class="modal-overlay" id="tradeDetailModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">✕</button>
+            <h3 class="modal-title">📝 รายละเอียดเทรด</h3>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="data.js"></script>
+    <script src="charts.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
